@@ -82,18 +82,17 @@ jobs:
           docker tag reconocimiento-digitos:prueba "$IMAGEN"
           docker push "$IMAGEN"
 
-      - name: Desplegar en Cloud Run (dev)
-        if: github.ref == 'refs/heads/dev'
+      - name: Desplegar en Cloud Run
         run: |
-          gcloud run deploy digitos-dev \
+          gcloud run deploy "digitos-${GITHUB_REF_NAME}" \
             --project=cogent-tide-516502-s3 \
             --region=us-central1 \
-            --image=us-central1-docker.pkg.dev/cogent-tide-516502-s3/imagenes-mlops/digitos:dev \
+            --image="us-central1-docker.pkg.dev/cogent-tide-516502-s3/imagenes-mlops/digitos:${GITHUB_REF_NAME}" \
             --service-account=app-digitos@cogent-tide-516502-s3.iam.gserviceaccount.com \
             --port=8080 \
             --memory=512Mi \
             --min-instances=0 \
             --max-instances=1 \
-            --set-env-vars=BUCKET_PREDICCIONES=mlops-digitos-cogent-516502-s3,ARCHIVO_PREDICCIONES=predicciones_dev.txt \
+            --set-env-vars="BUCKET_PREDICCIONES=mlops-digitos-cogent-516502-s3,ARCHIVO_PREDICCIONES=predicciones_${GITHUB_REF_NAME}.txt" \
             --labels=proyecto=mlops-final,integrantes=jairo-juan \
             --quiet
