@@ -39,3 +39,37 @@ jobs:
 
       - name: Ejecutar las pruebas
         run: python -m unittest discover -s tests -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Autenticarse en Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - name: Preparar Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Descargar el modelo para la imagen
+        run: gcloud storage cp gs://mlops-digitos-cogent-516502-s3/mi_modelo.onnx .
+
+      - name: Construir la imagen Docker
+        run: docker build -t reconocimiento-digitos:prueba .
+
+      - name: Comprobar que la aplicación inicia
+        run: |
+          docker run -d --name prueba-digitos -p 127.0.0.1:8080:8080 reconocimiento-digitos:prueba
+          for intento in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then
+              echo 'La aplicación responde correctamente.'
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs prueba-digitos
+          exit 1
