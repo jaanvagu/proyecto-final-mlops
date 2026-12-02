@@ -3,7 +3,6 @@ name: Pruebas del modelo
 on:
   push:
     branches: [dev, prod]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -82,3 +81,18 @@ jobs:
           IMAGEN="us-central1-docker.pkg.dev/cogent-tide-516502-s3/imagenes-mlops/digitos:${GITHUB_REF_NAME}"
           docker tag reconocimiento-digitos:prueba "$IMAGEN"
           docker push "$IMAGEN"
+
+      - name: Desplegar en Cloud Run (dev)
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          gcloud run deploy digitos-dev \
+            --project=cogent-tide-516502-s3 \
+            --region=us-central1 \
+            --image=us-central1-docker.pkg.dev/cogent-tide-516502-s3/imagenes-mlops/digitos:dev \
+            --service-account=app-digitos@cogent-tide-516502-s3.iam.gserviceaccount.com \
+            --port=8080 \
+            --memory=512Mi \
+            --min-instances=0 \
+            --max-instances=1 \
+            --labels=proyecto=mlops-final,integrantes=jairo-juan \
+            --quiet

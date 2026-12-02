@@ -17,33 +17,60 @@ PAGINA = '''
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reconocimiento de dígitos</title>
+  <title>Reconocimiento de dígitos | Proyecto final MLOps</title>
   <style>
-    body {font-family: system-ui, sans-serif; max-width: 650px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; color: #222}
-    button {background: #2458ad; color: white; border: 0; padding: .7rem 1.2rem; border-radius: .4rem; cursor: pointer}
-    input {margin: 1rem 0} .resultado {background: #f0f5ff; padding: 1rem; border-radius: .5rem}
-    .imagen-cargada {display: block; max-width: 100%; max-height: 420px; object-fit: contain; margin: 1rem auto; border-radius: .4rem}
+    * {box-sizing: border-box}
+    body {margin: 0; background: #f6f6fc; color: #292a38; font-family: system-ui, sans-serif; line-height: 1.5}
+    header {background: #39396f; color: white; padding: 1.3rem 1.5rem}
+    .cabecera, main {max-width: 760px; margin: auto}
+    .etiqueta {color: #d3d5ff; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase}
+    h1 {font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.1; margin: .45rem 0}
+    header p {margin: .4rem 0; color: #e4e4fa}
+    main {padding: 1.5rem 1rem 3rem}
+    .tarjeta {background: white; border: 1px solid #e4e4f0; border-radius: 14px; padding: 1.4rem; margin-bottom: 1rem; box-shadow: 0 4px 18px #39396f0a}
+    h2 {font-size: 1.15rem; margin: 0 0 .5rem}
+    p {margin: .4rem 0 1rem} .ayuda {color: #66697b; font-size: .94rem}
+    form {display: flex; flex-wrap: wrap; align-items: center; gap: .8rem}
+    input {max-width: 100%; font: inherit; color: #444}
+    button {background: #5454e9; color: white; border: 0; padding: .7rem 1.2rem; border-radius: 8px; font: inherit; font-weight: 650; cursor: pointer}
+    button:hover {background: #4242c4} button:focus-visible, input:focus-visible {outline: 3px solid #4cb978; outline-offset: 3px}
+    .imagen-cargada {display: block; max-width: 100%; max-height: 420px; object-fit: contain; margin: 1rem auto; border-radius: 8px}
+    .prediccion {font-size: 1.8rem; font-weight: 750; color: #39396f; letter-spacing: .08em}
+    .acento {display: inline-block; background: #dcf3e3; color: #215b38; border-radius: 99px; padding: .2rem .65rem; font-size: .8rem; font-weight: 650}
+    .error {color: #a12a37} ul {padding-left: 1.2rem} footer {color: #77798a; font-size: .82rem; text-align: center}
   </style>
 </head>
 <body>
-  <h1>Reconocimiento de dígitos</h1>
-  <p>Sube una foto con números separados, escritos en oscuro sobre una hoja clara.</p>
-  <form method="post" enctype="multipart/form-data">
-    <input type="file" name="imagen" accept="image/png,image/jpeg" required>
-    <button type="submit">Reconocer números</button>
-  </form>
-  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-  {% if imagen_cargada %}
-  <h2>Imagen cargada</h2>
-  <img class="imagen-cargada" src="data:image/jpeg;base64,{{ imagen_cargada }}" alt="Imagen que subiste para reconocer los números">
-  {% endif %}
-  {% if resultados %}
-  <div class="resultado"><h2>Resultado</h2>
-    <p>De izquierda a derecha: <strong>{{ resultados | map(attribute='numero') | join(' - ') }}</strong></p>
-    <ul>{% for r in resultados %}<li>Número {{ loop.index }}: {{ r.numero }} (confianza: {{ r.confianza }} %)</li>{% endfor %}</ul>
-    <small>La confianza es una estimación del modelo, no una garantía de acierto.</small>
-  </div>
-  {% endif %}
+  <header><div class="cabecera">
+    <div class="etiqueta">Universidad Icesi · Proyecto final MLOps</div>
+    <h1>Reconocimiento de dígitos</h1>
+    <p>Un modelo para leer números escritos a mano.</p>
+  </div></header>
+  <main>
+    <section class="tarjeta">
+      <h2>Prueba el modelo</h2>
+      <p class="ayuda">Sube una foto con los números separados, escritos en oscuro sobre una hoja clara.</p>
+      <form method="post" enctype="multipart/form-data">
+        <input type="file" name="imagen" accept="image/png,image/jpeg" aria-label="Seleccionar imagen de números" required>
+        <button type="submit">Reconocer números</button>
+      </form>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    </section>
+    {% if imagen_cargada %}
+    <section class="tarjeta"><h2>Imagen cargada</h2>
+      <img class="imagen-cargada" src="data:image/jpeg;base64,{{ imagen_cargada }}" alt="Imagen que subiste para reconocer los números">
+    </section>
+    {% endif %}
+    {% if resultados %}
+    <section class="tarjeta"><span class="acento">Predicción completada</span><h2>Resultado</h2>
+      <p class="ayuda">De izquierda a derecha:</p>
+      <p class="prediccion">{{ resultados | map(attribute='numero') | join(' - ') }}</p>
+      <ul>{% for r in resultados %}<li>Número {{ loop.index }}: <strong>{{ r.numero }}</strong> · confianza: {{ r.confianza }} %</li>{% endfor %}</ul>
+      <small class="ayuda">La confianza es una estimación del modelo, no una garantía de acierto.</small>
+    </section>
+    {% endif %}
+    <footer>Jairo Andrés Valencia · Juan Camilo Macías</footer>
+  </main>
 </body>
 </html>
 '''
@@ -93,6 +120,10 @@ def inicio():
                 contenido = archivo.read()
                 resultados = reconocer(contenido)
                 imagen = cv2.imdecode(np.frombuffer(contenido, dtype=np.uint8), cv2.IMREAD_COLOR)
+                alto, ancho = imagen.shape[:2]
+                if max(alto, ancho) > 1200:
+                    escala = 1200 / max(alto, ancho)
+                    imagen = cv2.resize(imagen, (max(1, round(ancho * escala)), max(1, round(alto * escala))), interpolation=cv2.INTER_AREA)
                 _, miniatura = cv2.imencode('.jpg', imagen)
                 imagen_cargada = base64.b64encode(miniatura).decode('ascii')
                 if not resultados:
