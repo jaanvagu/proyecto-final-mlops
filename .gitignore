@@ -1,0 +1,6 @@
+*.h5
+*.onnx
+*.npz
+__pycache__/
+.venv/
+gha-creds-*.json
