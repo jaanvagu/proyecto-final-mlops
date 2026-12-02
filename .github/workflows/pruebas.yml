@@ -34,7 +34,7 @@ jobs:
           python-version: '3.12'
 
       - name: Instalar dependencias
-        run: pip install numpy==1.26.4 onnxruntime==1.20.1
+        run: pip install numpy==1.26.4 onnxruntime==1.20.1 google-cloud-storage==2.19.0
 
       - name: Ejecutar las pruebas
         run: python -m unittest discover -s tests -v
@@ -94,5 +94,6 @@ jobs:
             --memory=512Mi \
             --min-instances=0 \
             --max-instances=1 \
+            --set-env-vars=BUCKET_PREDICCIONES=mlops-digitos-cogent-516502-s3,ARCHIVO_PREDICCIONES=predicciones_dev.txt \
             --labels=proyecto=mlops-final,integrantes=jairo-juan \
             --quiet

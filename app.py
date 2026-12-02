@@ -7,6 +7,8 @@ import numpy as np
 import onnxruntime as ort
 from flask import Flask, render_template_string, request
 
+from registro import guardar_prediccion
+
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 modelo = ort.InferenceSession('mi_modelo.onnx', providers=['CPUExecutionProvider'])
@@ -110,7 +112,7 @@ def reconocer(archivo):
 
 @app.route('/', methods=['GET', 'POST'])
 def inicio():
-    resultados, error, imagen_cargada = None, None, None
+    resultados, error, imagen_cargada, estado_http = None, None, None, 200
     if request.method == 'POST':
         archivo = request.files.get('imagen')
         if not archivo or not archivo.filename:
@@ -128,9 +130,18 @@ def inicio():
                 imagen_cargada = base64.b64encode(miniatura).decode('ascii')
                 if not resultados:
                     error = 'No encontramos números. Prueba con una foto más clara.'
+                elif os.environ.get('ARCHIVO_PREDICCIONES'):
+                    try:
+                        guardar_prediccion(os.environ['BUCKET_PREDICCIONES'],
+                                           os.environ['ARCHIVO_PREDICCIONES'], resultados)
+                    except Exception:
+                        app.logger.exception('No se pudo guardar la predicción')
+                        resultados = None
+                        estado_http = 503
+                        error = 'No pudimos guardar la predicción. Intenta de nuevo.'
             except ValueError as exc:
                 error = str(exc)
-    return render_template_string(PAGINA, resultados=resultados, error=error, imagen_cargada=imagen_cargada)
+    return render_template_string(PAGINA, resultados=resultados, error=error, imagen_cargada=imagen_cargada), estado_http
 
 
 if __name__ == '__main__':
